@@ -63,13 +63,59 @@ bm::version_lt() {
   return 1
 }
 
+# install 済み @basemachina/cli が min_version 以上かを検証する。古ければエラーを出して 1 を返す。
+# label は機能名で、メッセージ中に埋め込む (例: "pin-version input")。
+# prerelease は比較できないため notice を出して通し、バージョンを判定できない場合も warning を出して通す
+bm::require_cli_version() {
+  local min_version="${1:?min version required}"
+  local label="${2:?label required}"
+  local installed
+  installed="$(bm::installed_cli_version)"
+  case "${installed}" in
+    "")
+      echo "::warning::install 済み @basemachina/cli のバージョンを判定できなかったため、${label} の事前検証をスキップします" >&2
+      ;;
+    *-*)
+      echo "::notice::install 済み @basemachina/cli は prerelease バージョン (${installed}) のため、${label} の事前検証をスキップします" >&2
+      ;;
+    *)
+      if bm::version_lt "${installed}" "${min_version}"; then
+        echo "::error::${label} には @basemachina/cli ${min_version} 以降が必要です (install 済みバージョン: ${installed})" >&2
+        return 1
+      fi
+      ;;
+  esac
+  return 0
+}
+
+# CLI 出力から PR コメント body を生成し、Step Summary に全文を追記する。
+# CLI は <details> やコードフェンスを含む形で出力を整形済みのため、Action 側で装飾を被せるとネストが壊れる。
+# そのまま貼り付け、65535 文字制限を避けるため 60000 バイトで truncate する
+bm::write_comment_and_summary() {
+  local output_file="${1:?output file required}"
+  local comment_file="${2:?comment file required}"
+  {
+    head -c 60000 "${output_file}"
+    if [ "$(wc -c < "${output_file}")" -gt 60000 ]; then
+      printf '\n\n... (truncated, see Step Summary for full output)\n'
+    fi
+  } > "${comment_file}"
+
+  # Step Summary には全文を出力。AI エージェントによる調査を容易にする
+  if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
+    cat "${output_file}" >> "${GITHUB_STEP_SUMMARY}"
+  fi
+}
+
 # dry-run / apply と、モノレポでの複数プロジェクトの sticky-comment を識別するため、
-# 実行モード・environment・working-directory のハッシュからデフォルトタグを算出する
+# 実行モード・environment・working-directory のハッシュからデフォルトタグを算出する。
+# prefix は呼び出し元の Action ごとに分けて、sync と apply のコメントが混線しないようにする
 bm::default_comment_tag() {
   local mode="${1:-apply}"
   local env_label="${2:-dev}"
   local cwd="${3:-.}"
+  local prefix="${4:-bm-sync}"
   local hash
   hash=$(printf '%s' "${cwd}" | shasum -a 256 | cut -c1-8)
-  printf 'bm-sync:%s:%s:%s' "${mode}" "${env_label}" "${hash}"
+  printf '%s:%s:%s:%s' "${prefix}" "${mode}" "${env_label}" "${hash}"
 }

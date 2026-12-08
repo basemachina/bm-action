@@ -51,21 +51,7 @@ fi
 # --pin-version は @basemachina/cli 1.5.0 未満では unknown flag エラーになり原因が分かりにくいため、
 # bm sync を呼ぶ前に install 済みバージョンを検証する
 if [ "${INPUT_PIN_VERSION:-false}" = "true" ]; then
-  installed_cli_version="$(bm::installed_cli_version)"
-  case "${installed_cli_version}" in
-    "")
-      echo "::warning::install 済み @basemachina/cli のバージョンを判定できなかったため、pin-version の事前検証をスキップします" >&2
-      ;;
-    *-*)
-      echo "::notice::install 済み @basemachina/cli は prerelease バージョン (${installed_cli_version}) のため、pin-version の事前検証をスキップします" >&2
-      ;;
-    *)
-      if bm::version_lt "${installed_cli_version}" "${PIN_VERSION_MIN_CLI_VERSION}"; then
-        echo "::error::pin-version input には @basemachina/cli ${PIN_VERSION_MIN_CLI_VERSION} 以降が必要です (install 済みバージョン: ${installed_cli_version})" >&2
-        exit 1
-      fi
-      ;;
-  esac
+  bm::require_cli_version "${PIN_VERSION_MIN_CLI_VERSION}" "pin-version input" || exit 1
 fi
 
 # CLI の現仕様で environment ID は positional 引数
@@ -120,21 +106,8 @@ exit_code=${PIPESTATUS[0]}
 set -e
 bm::log_group_end
 
-# PR コメント body を生成。bm sync CLI は既に <details> やコードフェンスを含む形で出力を整形しているため、
-# Action 側で外側にヘッダー・ステータス行・コードフェンスを被せるとネストが壊れて描画が崩れる。
-# そのまま貼り付ける。65535 文字制限を避けるため 60000 バイトで truncate する。
 comment_file="bm-sync-output.md"
-{
-  head -c 60000 "${output_file}"
-  if [ "$(wc -c < "${output_file}")" -gt 60000 ]; then
-    printf '\n\n... (truncated, see Step Summary for full output)\n'
-  fi
-} > "${comment_file}"
-
-# Step Summary には全文を出力。AI エージェントによる調査を容易にする
-if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
-  cat "${output_file}" >> "${GITHUB_STEP_SUMMARY}"
-fi
+bm::write_comment_and_summary "${output_file}" "${comment_file}"
 
 # dry-run と apply、および同一 PR 内で複数 job が本 Action を呼ぶケースで
 # sticky-comment が混線しないよう、実行モード + environment + working-directory から識別 tag を算出する
