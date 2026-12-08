@@ -7,7 +7,6 @@
 - **OIDC 認証**: GitHub Actions の OIDC ID token を BaseMachina に提示します。secret に token を保存する必要はなく、workflow に `permissions: id-token: write` と `audience` を書くだけで認証が通ります
 - **PR sticky-comment**: `bm sync` の差分出力を PR コメントとして自動投稿します。dry-run / apply ごとに別コメントとして追跡し、再実行ごとに同じ種別のコメントだけを上書き更新します
 - **dry-run 自動判定**: `pull_request` event では差分プレビュー (`--dry`) を実行し、`push` event では実 apply に自動で切り替わります。event ごとに workflow を分けたり `if:` を書く必要はありません
-
 - **GitOps モード向けの apply (beta)**: GitOps モードのプロジェクトでは `bm sync` が使えないため、`bm beta apply` を実行する別の Action (`basemachina/bm-action/apply`) を用意しています。詳しくは [GitOps モード向け apply Action (beta)](#gitops-モード向け-apply-action-beta) を参照してください
 
 詳細仕様は[公式ドキュメント (CI/CD の設定)](https://docs.basemachina.com/code_management/ci_cd/)を参照してください。
@@ -113,7 +112,7 @@ jobs:
 | `working-directory` | No | `"."` | `basemachina.config.ts` が存在するディレクトリ |
 | `config` | No | `""` | 設定ファイルのパス (`--config`)。未指定なら CLI のデフォルト |
 | `dry` | No | `"auto"` | `auto` は `pull_request` で dry-run / `true` 常時 dry / `false` 常時 apply |
-| `ref` | No | `""` | apply に紐づける Git ref (`--ref`)。前後に空白は指定できない。未指定なら CLI が `GITHUB_SHA` を使う |
+| `ref` | No | `""` | apply で作るバージョンの名前 (`--ref`)。前後に空白は指定できない。未指定なら CLI がコミットの SHA (`GITHUB_SHA`) を使う |
 | `with-shared` | No | `"false"` | `true` / `false` を指定。`true` の場合は `--with-shared` を付与 |
 | `service-account-email` | No | `""` | OIDC ID Token が複数のサービスアカウント信頼ポリシーに合致する場合に、認証対象のサービスアカウントを明示する。CLI へ `BM_SERVICE_ACCOUNT_EMAIL` として伝播。未指定なら現行どおりの動作 |
 

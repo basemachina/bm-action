@@ -25,7 +25,7 @@ inputs:
     required: false
     default: 'auto'
   ref:
-    description: 'Git ref passed as `--ref`. Must not have leading or trailing whitespace. Omit to let the CLI use GITHUB_SHA.'
+    description: 'Name of the versions this apply creates, passed as `--ref`. Must not have leading or trailing whitespace. Omit to let the CLI use the commit SHA (GITHUB_SHA).'
     required: false
     default: ''
   with-shared:
