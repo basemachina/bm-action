@@ -4,3 +4,5 @@ bm-sync-output.md
 mock-call.log
 .DS_Store
 *.log
+bm-apply-output.txt
+bm-apply-output.md
