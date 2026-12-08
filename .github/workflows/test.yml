@@ -122,6 +122,24 @@ jobs:
         run: |
           test "${ENV_DRY_EXIT_CODE}" = "0"
 
+      # mock CLI は package.json を持たずバージョンを判定できないため、
+      # apply action のバージョン検証は warning を出して通る経路になる
+      - name: Run apply action (env apply, dry-run)
+        id: apply-dry
+        uses: ./apply
+        with:
+          audience: https://example.test
+          working-directory: test-project
+          environment-id: env-integration-test
+          dry: 'true'
+
+      - name: Verify apply-dry outputs
+        shell: bash
+        env:
+          APPLY_DRY_EXIT_CODE: ${{ steps.apply-dry.outputs.exit_code }}
+        run: |
+          test "${APPLY_DRY_EXIT_CODE}" = "0"
+
       - name: Run action (failure propagation)
         id: fail
         continue-on-error: true
